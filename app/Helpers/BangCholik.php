@@ -6,13 +6,17 @@ use App\Models\Core\Menu;
 if(!function_exists('BCL_renderMenuItem')){
     function BCL_renderMenuItem($id, $label, $icon, $url)
     {
-        return '<li class="dd-item dd3-item" data-id="' . $id . '" data-label="' . $label . '" data-url="' . $url . '">' .
-            '<div class="dd-handle dd3-handle" > Drag</div>' .
-            '<div class="dd3-content"><i class="nav-icon '.$icon.'"></i>&nbsp;&nbsp;<span>' . $label . '</span>' .
-            '<div class="item-edit" style="color:red;">'.
-            '<a href="/menus/'.$id.'/delete" style="color:red;">Delete</a></div><div class="item-edit">&nbsp;&nbsp;|&nbsp;&nbsp;</div><div class="item-edit"><a href="/menus/'.$id.'/edit">Edit</a></div>' .
-            '</div>' ;
+        $safeId    = (int) $id;
+        $safeLabel = e($label);
+        $safeIcon  = e($icon);
+        $safeUrl   = e($url);
 
+        return '<li class="dd-item dd3-item" data-id="' . $safeId . '" data-label="' . $safeLabel . '" data-url="' . $safeUrl . '">' .
+            '<div class="dd-handle dd3-handle" > Drag</div>' .
+            '<div class="dd3-content"><i class="nav-icon ' . $safeIcon . '"></i>&nbsp;&nbsp;<span>' . $safeLabel . '</span>' .
+            '<div class="item-edit" style="color:red;">' .
+            '<a href="/menus/' . $safeId . '/delete" style="color:red;">Delete</a></div><div class="item-edit">&nbsp;&nbsp;|&nbsp;&nbsp;</div><div class="item-edit"><a href="/menus/' . $safeId . '/edit">Edit</a></div>' .
+            '</div>';
     }
 
 }
@@ -56,53 +60,50 @@ if(!function_exists('BCL_menuTree')){
 if(!function_exists('BCL_menuSidebar')){
     function BCL_menuSidebar($event)
     {
-        $query=Menu::where('parent_id',0);
-        $key_parent='dasbor';
-        if($query->count()>0){
-            $result=$query->orderBy('urut','DESC')
-                ->get();
-            $addMenu="";
-            foreach ($result as $row) {
-                $key=str_replace(' ','_',strtolower($row->label));
-                $active=BCL_ArrToString(unserialize($row->active));                
-                if($active!="")$active='"active" => '.$active.',';
-                $bisa=BCL_ArrToString(unserialize($row->can));
-                if($bisa!="")$bisa='"can" => '.$bisa;
-                $addMenu.='$event->menu->addAfter( "'.$key_parent.'", [
-                    "key" => "'.$key.'",
-                    "text" => "'.$row->label.'",
-                    "url" => "'.$row->url.'",
-                    "icon" => "nav-icon '.$row->icon.'",
-                    '.$active.'
-                    '.$bisa.'
-                ]);'."\n";
-                //if($row->id==7)dd($addMenu);
-                $squery=Menu::where('parent_id',$row->id);
-                if($squery->count()>0){
-                    $sresult=$squery->orderBy('urut','ASC')
-                        ->get();                    
-                    foreach ($sresult as $srow) {
-                        $active=BCL_ArrToString(unserialize($srow->active));
-                        if($active!="")$active='"active" => '.$active.',';
-                        $bisa=BCL_ArrToString(unserialize($srow->can));
-                        if($bisa!="")$bisa='"can" => '.$bisa;
-                        $skey=str_replace(' ','_',strtolower($srow->label));
-                        $addMenu.='$event->menu->addIn( "'.$key.'", [
-                            "key" => "'.$skey.'",
-                            "text" => "'.$srow->label.'",
-                            "url" => "'.$srow->url.'",
-                            "icon" => "nav-icon '.$srow->icon.'",
-                            '.$active.'
-                            '.$bisa.'
-                        ]);'."\n";
-                        
-                    }
+        $result = Menu::where('parent_id', 0)->orderBy('urut', 'DESC')->get();
+        $key_parent = 'dasbor';
+
+        foreach ($result as $row) {
+            $key = str_replace(' ', '_', strtolower($row->label));
+            $active = is_string($row->active) ? @unserialize($row->active, ['allowed_classes' => false]) : null;
+            $can    = is_string($row->can) ? @unserialize($row->can, ['allowed_classes' => false]) : null;
+
+            $item = [
+                'key'  => $key,
+                'text' => $row->label,
+                'url'  => $row->url,
+                'icon' => 'nav-icon ' . $row->icon,
+            ];
+            if (is_array($active) && count($active) > 0) {
+                $item['active'] = array_values($active);
+            }
+            if (is_array($can) && count($can) > 0) {
+                $item['can'] = array_values($can);
+            }
+
+            $event->menu->addAfter($key_parent, $item);
+
+            $sresult = Menu::where('parent_id', $row->id)->orderBy('urut', 'ASC')->get();
+            foreach ($sresult as $srow) {
+                $sactive = is_string($srow->active) ? @unserialize($srow->active, ['allowed_classes' => false]) : null;
+                $scan    = is_string($srow->can) ? @unserialize($srow->can, ['allowed_classes' => false]) : null;
+                $skey    = str_replace(' ', '_', strtolower($srow->label));
+
+                $subItem = [
+                    'key'  => $skey,
+                    'text' => $srow->label,
+                    'url'  => $srow->url,
+                    'icon' => 'nav-icon ' . $srow->icon,
+                ];
+                if (is_array($sactive) && count($sactive) > 0) {
+                    $subItem['active'] = array_values($sactive);
                 }
-                //$key_parent=$key;
-            }            
-            //dd($addMenu);
-            eval($addMenu);
-            
+                if (is_array($scan) && count($scan) > 0) {
+                    $subItem['can'] = array_values($scan);
+                }
+
+                $event->menu->addIn($key, $subItem);
+            }
         }
     }
 }
@@ -110,17 +111,13 @@ if(!function_exists('BCL_menuSidebar')){
 if(!function_exists('BCL_ArrToString')){
     function BCL_ArrToString($data)
     {
-        $str="";
-        $d=0;
-        if(is_array($data) && count($data)>0){
-            foreach($data as $d){
-                $str.="\"".$d."\",";
-                $d++;
-            }
+        if (!is_array($data) || count($data) === 0) {
+            return '';
         }
-        if($d<=1)return "";
-        $str=rtrim($str,",");
-        return "[".$str."]";
+        $escaped = array_map(function ($item) {
+            return '"' . addslashes((string) $item) . '"';
+        }, $data);
+        return '[' . implode(',', $escaped) . ']';
     }
 }
 

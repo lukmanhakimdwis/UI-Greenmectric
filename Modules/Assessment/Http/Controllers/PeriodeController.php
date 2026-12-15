@@ -24,14 +24,12 @@ class PeriodeController extends Controller
 {
     public function index()
     {
-        $periodes = Periode::orderByDesc('tahun')->paginate(15);
-
-        return view('assessment::periode.index', compact('periodes'));
+        return redirect()->route('assessment.index');
     }
 
     public function create()
     {
-        return view('assessment::periode.create');
+        return redirect()->route('assessment.index');
     }
 
     public function store(Request $request){
@@ -107,10 +105,17 @@ class PeriodeController extends Controller
         try {
             $periode = Periode::findOrFail($id);
 
+            if ($periode->status !== 'aktif') {
+                return redirect()
+                    ->route('assessment.index')
+                    ->with('warning', 'Periode ini sudah ditutup sebelumnya.');
+            }
+
             $periode->update([
                 'status'       => 'ditutup',
                 'ditutup_pada' => now(),
                 'ditutup_oleh' => auth()->id(),
+                'diubah_pada'  => now(),
             ]);
 
             return redirect()

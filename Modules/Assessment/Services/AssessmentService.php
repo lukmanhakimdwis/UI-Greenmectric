@@ -67,7 +67,7 @@ class AssessmentService
                     $nilaiJawaban = $input;
 
                     $skor = $input !== null && $input !== ''
-                        ? min((float) $input, $indikator->poin_maksimal)
+                        ? max(0, min((float) $input, (float) ($indikator->poin_maksimal ?? 0)))
                         : 0;
 
                     break;

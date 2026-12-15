@@ -6,6 +6,7 @@ use Illuminate\Support\Collection;
 use Modules\Assessment\Entities\Periode;
 use Modules\Indikator\Entities\Kategori;
 use Modules\Indikator\Entities\Unit;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Border;
@@ -131,11 +132,11 @@ class LaporanExcelService
             }
 
             $sheet->setCellValue('A' . $baris, $nomor);
-            $sheet->setCellValue('B' . $baris, $kode . ' - ' . $pertanyaan);
-            $sheet->setCellValue('C' . $baris, $teksJawaban);
+            $sheet->setCellValueExplicit('B' . $baris, $this->sanitizeExcelText($kode . ' - ' . $pertanyaan), DataType::TYPE_STRING);
+            $sheet->setCellValueExplicit('C' . $baris, $this->sanitizeExcelText((string) $teksJawaban), DataType::TYPE_STRING);
             $sheet->setCellValue('D' . $baris, $jawaban->skor_diperoleh ?? 0);
-            $sheet->setCellValue('E' . $baris, $poinMaksimal);
-            $sheet->setCellValue('F' . $baris, $evidence);
+            $sheet->setCellValue('E' . $baris, $poinMaksimal ?? 0);
+            $sheet->setCellValueExplicit('F' . $baris, $this->sanitizeExcelText((string) $evidence), DataType::TYPE_STRING);
 
             $sheet->getStyle('B' . $baris)->getAlignment()->setWrapText(true);
             $sheet->getStyle('C' . $baris)->getAlignment()->setWrapText(true);
@@ -150,11 +151,24 @@ class LaporanExcelService
         return $baris;
     }
 
+    private function sanitizeExcelText(string $value): string
+    {
+        if ($value !== '' && in_array($value[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+            return "'" . $value;
+        }
+        return $value;
+    }
+
     private function tulisTotal($sheet, int $barisAkhir): void
     {
         $sheet->setCellValue('C' . $barisAkhir, 'TOTAL');
-        $sheet->setCellValue('D' . $barisAkhir, '=SUM(D7:D' . ($barisAkhir - 1) . ')');
-        $sheet->setCellValue('E' . $barisAkhir, '=SUM(E7:E' . ($barisAkhir - 1) . ')');
+        if ($barisAkhir > 7) {
+            $sheet->setCellValue('D' . $barisAkhir, '=SUM(D7:D' . ($barisAkhir - 1) . ')');
+            $sheet->setCellValue('E' . $barisAkhir, '=SUM(E7:E' . ($barisAkhir - 1) . ')');
+        } else {
+            $sheet->setCellValue('D' . $barisAkhir, 0);
+            $sheet->setCellValue('E' . $barisAkhir, 0);
+        }
 
         $sheet->getStyle('C' . $barisAkhir . ':E' . $barisAkhir)->getFont()->setBold(true);
     }

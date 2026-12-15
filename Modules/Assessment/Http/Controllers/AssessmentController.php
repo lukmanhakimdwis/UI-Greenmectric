@@ -108,7 +108,9 @@ class AssessmentController extends Controller
 
         abort_if(!$currentKategori, 404, 'Belum ada kategori terdaftar di sistem.');
 
-        $kategoriList = Kategori::with(['indikators.opsiJawaban'])
+        $kategoriList = Kategori::with(['indikators' => function ($q) {
+                $q->where('status', 'Aktif')->orderBy('urutan')->with('opsiJawaban');
+            }])
             ->orderBy('kode_kategori')
             ->get();
 
@@ -215,12 +217,31 @@ class AssessmentController extends Controller
             'Assessment sudah disubmit dan tidak dapat diubah lagi.'
         );
 
-        $kategori = Kategori::with([
-            'indikators.opsiJawaban'
-        ])->findOrFail($unit->kategori_id);
+        $kategori = Kategori::with(['indikators' => function ($q) {
+            $q->where('status', 'Aktif')->orderBy('urutan')->with('opsiJawaban');
+        }])->findOrFail($unit->kategori_id);
 
         $aksi     = $request->input('aksi', 'draft'); // 'draft' atau 'submit'
         $isSubmit = $aksi === 'submit';
+
+        // Validasi carry_file hanya menerima path yang benar-benar milik unit ini dari periode tertutup
+        $validCarryPaths = Jawaban::where('unit_id', $unit->id)
+            ->whereNotNull('path_file')
+            ->whereHas('assessment.periode', function ($q) {
+                $q->where('status', 'ditutup');
+            })
+            ->pluck('nama_file_asli', 'path_file')
+            ->toArray();
+
+        $carryFile = [];
+        foreach ((array) $request->input('carry_file', []) as $indikatorId => $path) {
+            if ($path && array_key_exists($path, $validCarryPaths)) {
+                $carryFile[$indikatorId] = [
+                    'path' => $path,
+                    'nama' => $validCarryPaths[$path] ?: $request->input("carry_file_nama.$indikatorId"),
+                ];
+            }
+        }
 
         $validator = Validator::make(
             $request->all(),
@@ -230,9 +251,9 @@ class AssessmentController extends Controller
         );
 
         // Validasi silang: saat submit, indikator yang wajib evidence
-        // harus punya salah satu dari: file baru, link baru, atau file/link lama.
+        // harus punya salah satu dari: file baru, link baru, carry_file valid, atau file/link draft periode aktif.
         if ($isSubmit) {
-            $validator->after(function ($validator) use ($request, $kategori, $unit) {
+            $validator->after(function ($validator) use ($request, $kategori, $unit, $periode, $carryFile) {
                 foreach ($kategori->indikators as $indikator) {
 
                     if (!$indikator->wajib_file) {
@@ -241,10 +262,11 @@ class AssessmentController extends Controller
 
                     $adaFileBaru = $request->hasFile("file.$indikator->id");
                     $adaLinkBaru = filled($request->input("link.$indikator->id"));
-                    $adaFileBawaanReload = filled($request->input("carry_file.$indikator->id"));
+                    $adaFileBawaanReload = isset($carryFile[$indikator->id]);
 
-                    $adaBuktiLama = Jawaban::whereHas('assessment', function ($q) use ($indikator) {
-                            $q->where('indikator_id', $indikator->id);
+                    $adaBuktiLama = Jawaban::whereHas('assessment', function ($q) use ($indikator, $periode) {
+                            $q->where('periode_id', $periode->id)
+                              ->where('indikator_id', $indikator->id);
                         })
                         ->where('unit_id', $unit->id)
                         ->where(function ($q) {
@@ -265,20 +287,6 @@ class AssessmentController extends Controller
         $validator->validate();
 
         try {
-            // File bawaan dari "Reload Jawaban Assessment Sebelumnya" (lihat
-            // _konten.blade.php & AssessmentService::ambilJawabanSebelumnya()).
-            // Dipakai hanya untuk indikator yang tidak diberi upload baru.
-            $carryFile = [];
-            foreach ((array) $request->input('carry_file', []) as $indikatorId => $path) {
-                if (!$path) {
-                    continue;
-                }
-                $carryFile[$indikatorId] = [
-                    'path' => $path,
-                    'nama' => $request->input("carry_file_nama.$indikatorId"),
-                ];
-            }
-
             $this->assessmentService->hitungDanSimpan(
                 $periode,
                 $kategori,
@@ -325,7 +333,9 @@ class AssessmentController extends Controller
 
         $kategoriId = (int) $request->query('kategori');
 
-        $kategori = Kategori::with(['indikators.opsiJawaban'])->find($kategoriId);
+        $kategori = Kategori::with(['indikators' => function ($q) {
+            $q->where('status', 'Aktif')->orderBy('urutan')->with('opsiJawaban');
+        }])->find($kategoriId);
 
         if (!$kategori || (int) $unit->kategori_id !== $kategori->id) {
             abort(403, 'Anda tidak berhak mengisi kategori ini.');
@@ -436,10 +446,7 @@ class AssessmentController extends Controller
                 });
         }
 
-        return view(
-            'assessment::Assessment.riwayat',
-            compact('riwayat', 'unit')
-        );
+        return redirect()->route('assessment.index');
     }
 
     /**
@@ -462,13 +469,15 @@ class AssessmentController extends Controller
 
             if (!$isSubmit) {
 
-                $rules["jawaban.{$indikator->id}"] = 'nullable';
+                $rules["jawaban.{$indikator->id}"] = $indikator->tipe_jawaban === 'angka'
+                    ? 'nullable|numeric|min:0'
+                    : 'nullable';
 
                 $rules["file.{$indikator->id}"] =
                     'nullable|file|mimes:pdf,doc,docx,xls,xlsx|max:2048';
 
                 $rules["link.{$indikator->id}"] =
-                    'nullable|url';
+                    ['nullable', 'url', 'regex:/^https?:\/\//i'];
 
                 continue;
             }
@@ -480,7 +489,9 @@ class AssessmentController extends Controller
             | Jawaban wajib diisi.
             */
 
-            $rules["jawaban.{$indikator->id}"] = 'required';
+            $rules["jawaban.{$indikator->id}"] = $indikator->tipe_jawaban === 'angka'
+                ? 'required|numeric|min:0'
+                : 'required';
 
             /*
             |--------------------------------------------------------------------------
@@ -496,7 +507,7 @@ class AssessmentController extends Controller
                 'nullable|file|mimes:pdf,doc,docx,xls,xlsx|max:2048';
 
             $rules["link.{$indikator->id}"] =
-                'nullable|url';
+                ['nullable', 'url', 'regex:/^https?:\/\//i'];
         }
 
         return $rules;

@@ -110,7 +110,7 @@ class DashboardController extends Controller
 
     private function jumlahIndikator()
     {
-        return Indikator::count();
+        return Indikator::where('status', 'Aktif')->count();
     }
     private function jumlahIndikatorTerisi($periode)
     {
@@ -166,9 +166,9 @@ class DashboardController extends Controller
     {
         $hasil = collect();
 
-        $kategoris = Kategori::with([
-            'indikators.assessments.jawaban'
-        ])->get();
+        $kategoris = Kategori::with(['indikators' => function ($q) {
+            $q->where('status', 'Aktif')->with('assessments.jawaban');
+        }])->get();
 
         foreach ($kategoris as $kategori) {
 

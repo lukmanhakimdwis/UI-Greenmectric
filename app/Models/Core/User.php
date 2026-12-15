@@ -58,12 +58,10 @@ class User extends Authenticatable
 	
 	public function adminlte_image()
 	{
-		if(!\Storage::exists('/path/to/your/directory')) {
+		if (empty($this->avatar) || !\Storage::disk('public_avatar')->exists($this->avatar)) {
 			return asset('/assets/img/avatar.png');
-		}else{
-			return asset('storage/assets/img/avatar/'.$this->avatar);
 		}
-		
+		return asset('storage/assets/img/avatar/' . $this->avatar);
 	}
 
 	public function adminlte_desc()
@@ -76,24 +74,12 @@ class User extends Authenticatable
 		return 'users/profile';
 	}
 	
-	public function avatar(){
-		return 'avatar.jpg';
-	}
-	
 public function getUnit()
 {
     return $this->belongsTo(Unit::class, 'unit_id');
 }
 	
 	public function hasRoleAktif($roleCheck){
-		$rol=$this->roles->pluck('name')->toArray();
-		
-		if(count($rol)<$this->role_aktif){
-			$this->role_aktif=0;
-			$this->save();
-			return false;
-		}
-		if($rol[$this->role_aktif]==$roleCheck)return true;
-		return false;
+		return $this->role_aktif === $roleCheck && $this->hasRole($roleCheck);
 	}
 }

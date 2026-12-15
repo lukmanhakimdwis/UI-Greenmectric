@@ -13,7 +13,8 @@ class UpdateProfileRequest extends FormRequest
      */
     public function authorize()
     {
-        return true;
+        $user = $this->route('user');
+        return $user && auth()->check() && (int) $user->id === (int) auth()->id();
     }
 
     /**
@@ -27,16 +28,16 @@ class UpdateProfileRequest extends FormRequest
         $user = request()->route('user');
 
         return [
-            'name' => 'required',
-            'email' => 'required|email:rfc,dns|unique:users,email,'.$user->id,
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|unique:users,email,'.$user->id,
             'username' => 'required|unique:users,username,'.$user->id,
-            'password' => 'sometimes',
+            'password' => 'nullable|string|min:8',
             'nip' => 'nullable',
             'asal_instansi' => 'nullable',
             'jabatan_fungsional' => 'nullable',
             'pangkat_gol' => 'nullable',
             'bidang_ilmu' => 'nullable',
-            'avatar' => 'sometimes|mimes:png,jpg,jpeg',
+            'avatar' => 'nullable|image|mimes:png,jpg,jpeg|max:2048',
         ];
     }
 }

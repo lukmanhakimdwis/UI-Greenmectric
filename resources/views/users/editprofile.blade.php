@@ -45,11 +45,12 @@
 							@endif
 						</div>
 						<div class="mb-3">
-							<label FOR="Password" class="form-label">Password</label>
-							<input value="{{ $user->password }}"
+							<label for="password" class="form-label">Password</label>
+							<input value=""
 								type="password" 
 								class="form-control" 
 								name="password" 
+								autocomplete="new-password"
 								placeholder="Isi jika ingin merubah password" >
 							@if ($errors->has('password'))
 								<span class="text-danger text-left">{{ $errors->first('password') }}</span>
@@ -63,7 +64,7 @@
 							</div>
 							<br><br>
 							@if($user->avatar)
-								<img src="{{ asset('storage/avatars/'.$user->avatar) }}" alt="Avatar" class="img-thumbnail" width="150">
+								<img src="{{ asset('storage/assets/img/avatar/'.$user->avatar) }}" alt="Avatar" class="img-thumbnail" width="150">
 							@endif
 							@if ($errors->has('avatar'))
 								<span class="text-danger text-left">{{ $errors->first('avatar') }}</span>
@@ -87,7 +88,7 @@
 
 
 						<button type="submit" class="btn btn-primary">Simpan Profil</button>
-						<a href="{{ route('home.index') }}" class="btn btn-default">Batal</a>
+						<a href="{{ route('dashboard.index') }}" class="btn btn-default">Batal</a>
 					</form>
 				</div>
 		
@@ -103,7 +104,7 @@
 	// Add the following code if you want the name of the file appear on select
 	$(".custom-file-input").on("change", function() {
 	var fileName = $(this).val().split("\\").pop();
-	$(this).siblings(".custom-file-label").addClass("selected").html(fileName);
+	$(this).siblings(".custom-file-label").addClass("selected").text(fileName);
 	});
 </script>
 @endsection

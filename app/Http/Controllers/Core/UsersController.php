@@ -141,6 +141,8 @@ public function edit(User $user)
      */
     public function updateProfile(User $user, UpdateProfileRequest $request) 
     {
+        abort_unless($user->id === Auth::id(), 403, 'Anda tidak berhak mengubah profil pengguna lain.');
+
         $validator = $request->validated();
 
         if (!$validator) {
@@ -149,12 +151,12 @@ public function edit(User $user)
         }
 
         try {
-            if ($request->avatar) {
-                $newname = $user->id . "." . $request->file('avatar')->getClientOriginalExtension();
+            $user->name = $request->name;
+            $user->email = $request->email;
 
-                // Perbaikan: sebelumnya kondisi ini terbalik, sehingga pesan "berhasil"
-                // tetap muncul walaupun upload avatar GAGAL. Sekarang upload yang gagal
-                // benar-benar dianggap gagal dan menampilkan notifikasi error.
+            if ($request->hasFile('avatar')) {
+                $newname = $user->id . "." . $request->file('avatar')->extension();
+
                 if (!Storage::disk('public_avatar')->putFileAs('/', $request->file('avatar'), $newname)) {
                     return redirect()->route('users.editprofile')
                         ->withError('Gagal mengunggah foto profil. Silakan coba lagi.');
@@ -163,11 +165,11 @@ public function edit(User $user)
                 $user->avatar = $newname;
             }
 
-            if ($request->password) {
+            if ($request->filled('password')) {
                 $user->password = Hash::make($request->password);
             }
 
-            $user->update();
+            $user->save();
 
             return redirect()->route('users.editprofile')
                 ->withSuccess(__('User updated successfully.'));
@@ -218,12 +220,12 @@ public function edit(User $user)
 				\Illuminate\Support\Facades\Session::flush();
 				\Auth::logout();
 				\Auth::login($user, true);
-				return redirect()->route('home.index')->with('success', 'Sukses beralih user');
+				return redirect()->route('dashboard.index')->with('success', 'Sukses beralih user');
 			}
-			return redirect()->route('home.index')->with('warning', 'Gagal beralih user');
+			return redirect()->route('dashboard.index')->with('warning', 'Gagal beralih user');
 		} catch (\Throwable $e) {
 			report($e);
-			return redirect()->route('home.index')->with('error', 'Gagal beralih user. Silakan coba lagi.');
+			return redirect()->route('dashboard.index')->with('error', 'Gagal beralih user. Silakan coba lagi.');
 		}
 	}
 
@@ -236,6 +238,11 @@ public function edit(User $user)
      */
     public function destroy(User $user) 
     {
+        if ($user->id === Auth::id()) {
+            return redirect()->route('users.index')
+                ->withError('Anda tidak dapat menghapus akun Anda sendiri.');
+        }
+
         try {
             $user->delete();
 

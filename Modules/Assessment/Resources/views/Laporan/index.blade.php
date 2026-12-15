@@ -23,7 +23,7 @@
                     @foreach($periodes as $item)
 
                         <option value="{{ $item->id }}"
-                            {{ $periode->id == $item->id ? 'selected' : '' }}>
+                            {{ optional($periode)->id == $item->id ? 'selected' : '' }}>
 
                             {{ $item->tahun }}
 
@@ -139,7 +139,7 @@
 
                         <td>
 
-                            {{ $periode->tahun }}
+                            {{ optional($periode)->tahun ?? '-' }}
 
                         </td>
 
@@ -376,7 +376,7 @@
 
                     <td class="text-center">
 
-                        {{ round(($item['nilai']/$item['maksimal'])*100,2) }}%
+                        {{ ($item['maksimal'] ?? 0) > 0 ? round(($item['nilai'] / $item['maksimal']) * 100, 2) : 0 }}%
 
                     </td>
 

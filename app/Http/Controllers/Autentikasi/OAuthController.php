@@ -82,13 +82,13 @@ class OAuthController extends Controller
 		
 		//echo $SSOUser['unit'];
 		//echo $SSOUser['staff'];
-        $role = isset($SSOUser['role']) ? @unserialize($SSOUser['role']) : false;
+        $role = isset($SSOUser['role']) ? @unserialize($SSOUser['role'], ['allowed_classes' => false]) : false;
         if (!is_array($role)) {
             // Data role dari server SSO tidak valid/tidak bisa dibaca.
             report(new \RuntimeException('Data role SSO tidak valid untuk user: ' . ($SSOUser['username'] ?? '-')));
             return redirect('login')->with('error', 'Data peran dari server SSO tidak valid. Hubungi admin.');
         }
-        $perm= Permission::where('name','adminlte.darkmode.toggle')->orWhere('name','logout.perform')->orWhere('name','home.index')->orWhere('name','login.show')->pluck('id','id')->all();
+        $perm = Permission::whereIn('name', ['adminlte.darkmode.toggle', 'logout.perform', 'dashboard.index', 'login.show'])->pluck('id', 'id')->all();
         $admin = Permission::pluck('id','id')->all();
         foreach($role as $r){  
 			$r=trim($r);

@@ -71,18 +71,18 @@ Route::group(['namespace' => 'App\Http\Controllers\Autentikasi'], function()
          * Login Routes
          */
         Route::get('/login', 'LoginController@show')->name('login.show');
-        Route::post('/login', 'LoginController@login')->name('login.perform');
+        Route::post('/login', 'LoginController@login')->middleware('throttle:15,1')->name('login.perform');
 		
 		/*
 		*SSO
 		*/
 		Route::get('/oauth/login', 'OAuthController@redirect')->name('ssoLogin');
 		Route::get('/oauth/callback', 'OAuthController@callback');
-		Route::get('/oauth/refresh', 'OAuthController@refresh');
 
     });
 
     Route::group(['middleware' => ['auth', 'permission']], function() {
+        Route::get('/oauth/refresh', 'OAuthController@refresh');
         /**
          * Logout Routes
          */

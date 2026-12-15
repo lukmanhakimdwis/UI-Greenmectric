@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Modules\Assessment\Entities\Assessment;
 use Modules\Indikator\Entities\Unit;
-use app\Models\Core\User;
+use App\Models\Core\User;
 
 
 class Jawaban extends Model

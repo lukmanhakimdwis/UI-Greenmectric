@@ -59,5 +59,15 @@ class UnitSeeder extends Seeder
                 'kategori_id' => $kategori['ED'], // BUKAN ER
             ]
         );
+
+        if (isset($kategori['TR'])) {
+            Unit::updateOrCreate(
+                ['kode_unit' => 'UPT02'],
+                [
+                    'nama_unit'   => 'Unit Sarana dan Transportasi',
+                    'kategori_id' => $kategori['TR'],
+                ]
+            );
+        }
     }
 }

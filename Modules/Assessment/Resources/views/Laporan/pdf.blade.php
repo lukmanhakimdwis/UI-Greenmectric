@@ -136,7 +136,7 @@
     <table class="no-border">
         <tr>
             <td width="150">Periode Assessment</td>
-            <td>: {{ $periode->tahun }}</td>
+            <td>: {{ optional($periode)->tahun ?? '-' }}</td>
         </tr>
         <tr>
             <td>Unit</td>

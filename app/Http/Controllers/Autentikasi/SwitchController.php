@@ -22,8 +22,12 @@ class SwitchController extends Controller
     {
 		//dd($request);
         $request->validate([
-            'role' => 'required',
+            'role' => 'required|string|exists:roles,name',
         ]);
+
+        if (!auth()->user()->hasRole($request->role)) {
+            abort(403, 'Anda tidak memiliki peran yang dipilih.');
+        }
 
         try {
             auth()->user()->role_aktif = $request->role;

@@ -26,16 +26,19 @@ class AuthServiceProvider extends ServiceProvider
     {
         $this->registerPolicies();
 		
-		if (Schema::hasTable('roles')) {			
-			$roles = \Spatie\Permission\Models\Role::where('guard_name','web')->get();
-			foreach($roles as $r){
-				$nama=$r->name;				
-				Gate::define($nama, function ($user) use ($nama) {
-					return $user->role_aktif==$nama;
-				});
-				
-			}
-		}
+        try {
+            if (Schema::hasTable('roles')) {
+                $roles = \Spatie\Permission\Models\Role::where('guard_name', 'web')->get();
+                foreach ($roles as $r) {
+                    $nama = $r->name;
+                    Gate::define($nama, function ($user) use ($nama) {
+                        return $user->role_aktif == $nama && $user->hasRole($nama);
+                    });
+                }
+            }
+        } catch (\Throwable $e) {
+            // Abaikan saat database belum siap (mis. composer install / package:discover)
+        }
 		
 		/*Gate::before(function ($user) {
 			$roles = \Spatie\Permission\Models\Role::where('guard_name','web')->get();

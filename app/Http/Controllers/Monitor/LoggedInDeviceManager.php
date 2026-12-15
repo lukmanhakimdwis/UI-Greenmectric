@@ -35,6 +35,7 @@ class LoggedInDeviceManager extends Controller
     {
         try {
             \DB::table('sessions')
+                ->where('user_id', \Auth::user()->id)
                 ->where('id', $device_id)->delete();
 
             return redirect('/logged-in-devices')->with('success', 'Perangkat berhasil di-logout.');

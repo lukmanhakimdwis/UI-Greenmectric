@@ -30,6 +30,7 @@ class Periode extends Model
     protected $fillable = [
         'tahun',
         'status',
+        'keterangan',
         'dibuka_pada',
         'dibuka_oleh',
         'ditutup_pada',
