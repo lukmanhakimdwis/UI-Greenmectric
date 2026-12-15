@@ -210,7 +210,7 @@ public function test_submit_assessment_gagal_tanpa_bukti_saat_wajib_file()
 /** @test */
 public function test_submit_assessment_berhasil_dengan_upload_file()
 {
-    Storage::fake('public');
+    Storage::fake('local');
 
     $this->actingAs($this->user);
 
@@ -247,7 +247,7 @@ public function test_submit_assessment_berhasil_dengan_upload_file()
     $this->assertNotNull($jawabanTersimpan);
     $this->assertNotNull($jawabanTersimpan->path_file);
 
-    $this->assertTrue(Storage::disk('public')->exists($jawabanTersimpan->path_file));
+    $this->assertTrue(Storage::disk('local')->exists($jawabanTersimpan->path_file));
 }
 
 /** @test */

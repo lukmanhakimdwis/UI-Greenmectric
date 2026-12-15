@@ -11,11 +11,17 @@ if(!function_exists('BCL_renderMenuItem')){
         $safeIcon  = e($icon);
         $safeUrl   = e($url);
 
+        $csrfToken = e(csrf_token());
+
         return '<li class="dd-item dd3-item" data-id="' . $safeId . '" data-label="' . $safeLabel . '" data-url="' . $safeUrl . '">' .
             '<div class="dd-handle dd3-handle" > Drag</div>' .
             '<div class="dd3-content"><i class="nav-icon ' . $safeIcon . '"></i>&nbsp;&nbsp;<span>' . $safeLabel . '</span>' .
             '<div class="item-edit" style="color:red;">' .
-            '<a href="/menus/' . $safeId . '/delete" style="color:red;">Delete</a></div><div class="item-edit">&nbsp;&nbsp;|&nbsp;&nbsp;</div><div class="item-edit"><a href="/menus/' . $safeId . '/edit">Edit</a></div>' .
+            '<form action="/menus/' . $safeId . '/delete" method="POST" style="display:inline;">' .
+            '<input type="hidden" name="_token" value="' . $csrfToken . '">' .
+            '<input type="hidden" name="_method" value="DELETE">' .
+            '<button type="submit" style="background:none;border:none;color:red;padding:0;cursor:pointer;">Delete</button>' .
+            '</form></div><div class="item-edit">&nbsp;&nbsp;|&nbsp;&nbsp;</div><div class="item-edit"><a href="/menus/' . $safeId . '/edit">Edit</a></div>' .
             '</div>';
     }
 

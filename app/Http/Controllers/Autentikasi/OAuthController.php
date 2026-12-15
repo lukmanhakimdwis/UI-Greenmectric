@@ -20,18 +20,28 @@ class OAuthController extends Controller
     use AuthenticatesUsers;
 
     public function redirect(){
+        $state = Str::random(40);
+        Session::put('oauth_state', $state);
+
         $queries = http_build_query([
             'client_id' => config('services.oauth_server.client_id'),
             'redirect_uri' => config('services.oauth_server.redirect'),
             'response_type' => 'code',
+            'state' => $state,
         ]);
         return redirect(config('services.oauth_server.uri') . '/oauth/authorize?' . $queries);
     }
 
     public function callback(Request $request)
     {
+        $expectedState = Session::pull('oauth_state');
+        if (!$expectedState || !hash_equals($expectedState, (string) $request->input('state'))) {
+            return redirect('login')->with('error', 'Sesi OAuth tidak valid (state mismatch). Silakan coba lagi.');
+        }
+
         try {
-            $response = Http::withoutVerifying()->post(config('services.oauth_server.uri') . '/oauth/token', [
+            $verifySsl = (bool) env('OAUTH_VERIFY_SSL', true);
+            $response = Http::withOptions(['verify' => $verifySsl])->post(config('services.oauth_server.uri') . '/oauth/token', [
                 'grant_type' => 'authorization_code',
                 'client_id' => config('services.oauth_server.client_id'),
                 'client_secret' => config('services.oauth_server.client_secret'),
@@ -41,11 +51,12 @@ class OAuthController extends Controller
 
             $response = $response->json();
 
-            $this->authAfterSso($response);
+            $ssoResult = $this->authAfterSso($response);
+            if ($ssoResult instanceof \Illuminate\Http\RedirectResponse) {
+                return $ssoResult;
+            }
 
-
-
-            if (!isset($response['access_token'])) {
+            if (!isset($response['access_token']) || !$request->user()) {
                 return redirect('login')->with('error', 'Login SSO gagal. Silakan coba lagi.');
             }
 
@@ -71,7 +82,8 @@ class OAuthController extends Controller
         if (!isset($response['access_token'])) {
             return redirect('/');
         }
-        $response = Http::withoutVerifying()->withHeaders([
+        $verifySsl = (bool) env('OAUTH_VERIFY_SSL', true);
+        $response = Http::withOptions(['verify' => $verifySsl])->withHeaders([
             'Accept' => 'application/json',
             'Authorization' => 'Bearer ' . $response['access_token']
         ])->get(config('services.oauth_server.uri') . '/api/user');
@@ -160,7 +172,8 @@ class OAuthController extends Controller
 	public function refresh(Request $request)
     {
         try {
-            $response = Http::withoutVerifying()->post(config('services.oauth_server.uri') . '/oauth/token', [
+            $verifySsl = (bool) env('OAUTH_VERIFY_SSL', true);
+            $response = Http::withOptions(['verify' => $verifySsl])->post(config('services.oauth_server.uri') . '/oauth/token', [
                 'grant_type' => 'refresh_token',
                 'refresh_token' => $request->user()->token->refresh_token,
                 'client_id' => config('services.oauth_server.client_id'),

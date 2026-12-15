@@ -9,7 +9,14 @@
         <div class="card">
 			<div class="card-header d-flex justify-content-between">
 				Currently Logged In Devices
-				<a href="{{ count($devices) > 1 ? '/logout/all' : '#' }}" class="btn btn-danger {{ count($devices) == 1 ? 'disabled' : '' }}">Remove All Devices</a>
+				@if(count($devices) > 1)
+				<form action="{{ route('logged-in-devices.logoutAll') }}" method="POST" style="display:inline;">
+					@csrf
+					<button type="submit" class="btn btn-danger">Remove All Devices</button>
+				</form>
+				@else
+				<button type="button" class="btn btn-danger" disabled>Remove All Devices</button>
+				@endif
 			</div>
             <div class="card-body">
 			
@@ -32,7 +39,12 @@
 				  @if ($current_session_id == $device->id)
 				  <td><button type="button" :disabled="true" class="btn btn-primary">This Device</button></td>
 				  @else
-				  <td><a href="/logout/{{$device->id}}" class="btn btn-danger">Remove</a></td>
+				  <td>
+					<form action="{{ route('logged-in-devices.logoutSpecific', $device->id) }}" method="POST" style="display:inline;">
+						@csrf
+						<button type="submit" class="btn btn-danger">Remove</button>
+					</form>
+				  </td>
 				  @endif
 				</tr>
 				@endforeach

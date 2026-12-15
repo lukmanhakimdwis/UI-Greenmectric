@@ -41,7 +41,7 @@ class OpsiJawabanSeeder extends Seeder
                     ],
                     [
                         'label'      => $label,
-                        'nilai_skor' => (int) round(($urutan / 5) * $indikator->poin_maksimal),
+                        'nilai_skor' => (int) round((($urutan - 1) / 4) * $indikator->poin_maksimal),
                     ]
                 );
             }

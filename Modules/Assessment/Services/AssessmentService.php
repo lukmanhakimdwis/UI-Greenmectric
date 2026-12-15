@@ -105,7 +105,7 @@ class AssessmentService
             $file = $fileData[$indikator->id] ?? null;
 
             if ($file) {
-                $pathFile = $file->store('assessment/' . $periode->id . '/' . $unitId, 'public');
+                $pathFile = $file->store('assessment/' . $periode->id . '/' . $unitId, 'local');
                 $namaFileAsli = $file->getClientOriginalName();
             }
 

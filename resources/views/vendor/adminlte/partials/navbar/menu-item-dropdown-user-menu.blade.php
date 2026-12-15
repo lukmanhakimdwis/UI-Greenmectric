@@ -86,7 +86,10 @@
                     {{ __('adminlte::menu.profile') }}
                 </a>
             @endif
-			<a href="{{ route('logout.perform') }}" class="btn btn-default btn-flat float-right @if(!$profile_url) btn-block @endif">Keluar</a>
+			<form action="{{ route('logout.perform') }}" method="POST" class="d-inline float-right">
+				@csrf
+				<button type="submit" class="btn btn-default btn-flat @if(!$profile_url) btn-block @endif">Keluar</button>
+			</form>
 			<!--<a class="btn btn-default btn-flat float-right @if(!$profile_url) btn-block @endif"
                href="#" onclick="event.preventDefault(); document.getElementById('logout-form').submit();">
                 <i class="fa fa-fw fa-power-off text-red"></i>

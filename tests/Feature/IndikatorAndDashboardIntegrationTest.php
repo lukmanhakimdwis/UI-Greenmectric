@@ -30,6 +30,8 @@ class IndikatorAndDashboardIntegrationTest extends TestCase
         foreach ([
             'dashboard.index',
             'indikator.index', 'indikator.create', 'indikator.store', 'indikator.edit', 'indikator.update', 'indikator.destroy',
+            'assessment.index', 'assessment.create', 'assessment.store',
+            'laporan.index', 'laporan.preview', 'laporan.download',
         ] as $perm) {
             Permission::firstOrCreate(['name' => $perm, 'guard_name' => 'web']);
             $role->givePermissionTo($perm);
@@ -74,10 +76,13 @@ class IndikatorAndDashboardIntegrationTest extends TestCase
     {
         $kat  = Kategori::create(['kode_kategori' => 'SI', 'nama_kategori' => 'Setting', 'skor_maksimal' => 1100]);
         $unit = Unit::create(['nama_unit' => 'Unit SI', 'kode_unit' => 'USI', 'kategori_id' => $kat->id]);
+        $koorRole = Role::firstOrCreate(['name' => 'koordinator', 'guard_name' => 'web']);
+        $koorRole->givePermissionTo('assessment.store');
         $koor = User::create([
             'name' => 'Koor', 'username' => 'koor_na', 'email' => 'koor_na@test.com',
             'password' => Hash::make('password123'), 'role_aktif' => 'koordinator', 'unit_id' => $unit->id,
         ]);
+        $koor->assignRole($koorRole);
 
         $indAktif = Indikator::create([
             'kategori_id' => $kat->id, 'kode_indikator' => 'SI1', 'pertanyaan' => 'Aktif',

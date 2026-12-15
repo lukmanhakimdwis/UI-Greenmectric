@@ -257,9 +257,13 @@
                                 <div class="mt-1">
                                     <i class="fas fa-paperclip"></i>
                                     File tersimpan:
-                                    <a href="{{ Storage::url($jawabanLama->path_file) }}" target="_blank" style="user-select:text;">
-                                        {{ $jawabanLama->nama_file_asli }}
-                                    </a>
+                                    @if (!empty($jawabanLama->id))
+                                        <a href="{{ route('assessment.bukti', $jawabanLama->id) }}" target="_blank" rel="noopener noreferrer" style="user-select:text;">
+                                            {{ $jawabanLama->nama_file_asli }}
+                                        </a>
+                                    @else
+                                        <span>{{ $jawabanLama->nama_file_asli }}</span>
+                                    @endif
                                     @if (!$readonly)
                                         <small class="text-muted">(unggah file baru untuk menggantinya)</small>
                                     @endif
@@ -277,7 +281,7 @@
                                 <div class="mt-1">
                                     <i class="fas fa-link"></i>
                                     Link tersimpan:
-                                    <a href="{{ $jawabanLama->link_bukti }}" target="_blank" rel="noopener" style="user-select:text;">
+                                    <a href="{{ $jawabanLama->link_bukti }}" target="_blank" rel="noopener noreferrer" style="user-select:text;">
                                         {{ $jawabanLama->link_bukti }}
                                     </a>
                                 </div>

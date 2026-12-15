@@ -37,13 +37,19 @@ class SecurityAndRbacIntegrationTest extends TestCase
             'dashboard.index', 'users.index', 'users.editprofile', 'users.updateprofile',
             'beralih.peran', 'kategori.index', 'indikator.index', 'unit.index',
             'periode.store', 'logged-activity.list', 'logged-in-devices.logoutSpecific',
+            'assessment.index', 'assessment.create', 'assessment.store', 'assessment.bukti',
+            'laporan.index', 'laporan.preview', 'laporan.download', 'logout.perform',
         ];
         foreach ($allPerms as $p) {
             Permission::firstOrCreate(['name' => $p, 'guard_name' => 'web']);
         }
         $adminRole->givePermissionTo($allPerms);
-        $koorRole->givePermissionTo(['dashboard.index', 'users.editprofile', 'users.updateprofile', 'beralih.peran', 'logged-activity.list']);
-        $pimpRole->givePermissionTo(['dashboard.index']);
+        $koorRole->givePermissionTo([
+            'dashboard.index', 'users.editprofile', 'users.updateprofile', 'beralih.peran',
+            'logged-activity.list', 'assessment.index', 'assessment.create', 'assessment.store',
+            'assessment.bukti', 'laporan.index', 'logout.perform',
+        ]);
+        $pimpRole->givePermissionTo(['dashboard.index', 'laporan.index', 'laporan.preview', 'laporan.download', 'assessment.bukti', 'logout.perform']);
 
         $this->kategori = Kategori::create(['kode_kategori' => 'SI', 'nama_kategori' => 'Setting', 'skor_maksimal' => 1100]);
         $this->unit     = Unit::create(['nama_unit' => 'Unit SI', 'kode_unit' => 'U-SI', 'kategori_id' => $this->kategori->id]);
@@ -206,5 +212,27 @@ class SecurityAndRbacIntegrationTest extends TestCase
     {
         $response = $this->actingAs($this->koordinator)->get(route('users.editprofile'));
         $response->assertStatus(200);
+    }
+
+    /** @test */
+    public function pimpinan_ditolak_mengakses_assessment_store_via_rbac()
+    {
+        $response = $this->actingAs($this->pimpinan)->post(route('assessment.store'), [
+            'aksi' => 'draft',
+        ]);
+        $response->assertStatus(302);
+    }
+
+    /** @test */
+    public function security_headers_terpasang_dan_logout_harus_post()
+    {
+        $resp = $this->get('/login');
+        $resp->assertHeader('X-Frame-Options', 'SAMEORIGIN');
+        $resp->assertHeader('X-Content-Type-Options', 'nosniff');
+        $resp->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+
+        // GET /logout harus ditolak (405 Method Not Allowed) untuk mencegah CSRF logout
+        $this->actingAs($this->koordinator)->get('/logout')->assertStatus(405);
+        $this->actingAs($this->koordinator)->post('/logout')->assertRedirect('/login');
     }
 }

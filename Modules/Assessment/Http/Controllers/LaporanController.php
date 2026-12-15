@@ -50,6 +50,7 @@ class LaporanController extends Controller
 
             $query = Jawaban::with([
                 'assessment.indikator.kategori',
+                'assessment.indikator.opsiJawaban',
                 'unit'
             ])
             ->whereHas('assessment', function($q) use ($periode){

@@ -39,13 +39,19 @@ class FullWorkflowE2ETest extends TestCase
             'indikator.index', 'indikator.create', 'indikator.store', 'indikator.edit', 'indikator.update', 'indikator.destroy',
             'unit.index', 'unit.create', 'unit.store', 'unit.edit', 'unit.update', 'unit.destroy',
             'periode.index', 'periode.create', 'periode.store', 'periode.end',
+            'assessment.index', 'assessment.create', 'assessment.store', 'assessment.reload-previous', 'assessment.export', 'assessment.bukti',
+            'laporan.index', 'laporan.preview', 'laporan.download',
         ];
         foreach ($perms as $p) {
             Permission::firstOrCreate(['name' => $p, 'guard_name' => 'web']);
         }
         $adminRole->givePermissionTo($perms);
-        $koorRole->givePermissionTo(['dashboard.index', 'logout.perform']);
-        $pimpRole->givePermissionTo(['dashboard.index', 'logout.perform']);
+        $koorRole->givePermissionTo([
+            'dashboard.index', 'logout.perform',
+            'assessment.index', 'assessment.create', 'assessment.store', 'assessment.reload-previous', 'assessment.export', 'assessment.bukti',
+            'laporan.index',
+        ]);
+        $pimpRole->givePermissionTo(['dashboard.index', 'logout.perform', 'laporan.index', 'laporan.preview', 'laporan.download', 'assessment.bukti']);
 
         $this->admin = User::create([
             'name' => 'BIC Admin', 'username' => 'e2e_admin', 'email' => 'e2e_admin@poliwangi.ac.id',
@@ -63,7 +69,7 @@ class FullWorkflowE2ETest extends TestCase
     /** @test */
     public function alur_end_to_end_lengkap_dari_login_hingga_laporan_pdf_excel_dan_multi_periode()
     {
-        Storage::fake('public');
+        Storage::fake('local');
 
         // 1. Admin login via form
         $this->post('/login', ['login' => 'e2e_admin', 'password' => 'Secret123!'])
@@ -128,7 +134,7 @@ class FullWorkflowE2ETest extends TestCase
         $periode2025 = Periode::where('tahun', 2025)->firstOrFail();
 
         // Admin logout
-        $this->get('/logout')->assertRedirect('/login');
+        $this->post('/logout')->assertRedirect('/login');
         $this->assertGuest();
 
         // 6. Koordinator login & membuka halaman assessment
@@ -185,7 +191,7 @@ class FullWorkflowE2ETest extends TestCase
             $excelResp->headers->get('content-type')
         );
 
-        $this->get('/logout');
+        $this->post('/logout');
 
         // 11. Pimpinan login & melihat laporan web, preview PDF, download PDF
         $this->post('/login', ['login' => 'e2e_pimpinan', 'password' => 'Secret123!']);
@@ -199,7 +205,7 @@ class FullWorkflowE2ETest extends TestCase
             ->assertStatus(200)
             ->assertHeader('content-type', 'application/pdf');
 
-        $this->get('/logout');
+        $this->post('/logout');
 
         // 12. Admin menutup periode 2025 & membuka periode 2026
         $this->actingAs($this->admin)->patch(route('periode.end', $periode2025->id))

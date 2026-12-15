@@ -40,7 +40,7 @@ Route::group(['namespace' => 'App\Http\Controllers\Core'], function()
             Route::get('/{user}/edit', 'UsersController@edit')->name('users.edit');
             Route::patch('/{user}/update', 'UsersController@update')->name('users.update');
             Route::delete('/{user}/delete', 'UsersController@destroy')->name('users.destroy');
-			Route::get('/{user}/tukaruser', 'UsersController@tukaruser')->name('users.tukaruser');
+			Route::post('/{user}/tukaruser', 'UsersController@tukaruser')->name('users.tukaruser');
             Route::get('/profile', 'UsersController@editProfile')->name('users.editprofile');
             Route::patch('/{user}/updateprofile', 'UsersController@updateProfile')->name('users.updateprofile');
         });
@@ -53,7 +53,7 @@ Route::group(['namespace' => 'App\Http\Controllers\Core'], function()
             Route::get('/{menu}/show', 'MenusController@show')->name('menus.show');
             Route::get('/{menu}/edit', 'MenusController@edit')->name('menus.edit');
             Route::patch('/{menu}/update', 'MenusController@update')->name('menus.update');
-            Route::get('/{menu}/delete', 'MenusController@destroy')->name('menus.destroy');
+            Route::delete('/{menu}/delete', 'MenusController@destroy')->name('menus.destroy');
         });
 		
 		Route::resource('roles', RolesController::class);
@@ -86,7 +86,7 @@ Route::group(['namespace' => 'App\Http\Controllers\Autentikasi'], function()
         /**
          * Logout Routes
          */
-        Route::get('/logout', 'LogoutController@perform')->name('logout.perform');
+        Route::post('/logout', 'LogoutController@perform')->name('logout.perform');
 		
 		//switch peran
 		Route::post('/peran', 'SwitchController@perform')->name('beralih.peran');
@@ -111,8 +111,8 @@ Route::group(['namespace' => 'App\Http\Controllers\Monitor'], function()
 		*Monitor Login device
 		*/
         Route::get('/logged-in-devices', 'LoggedInDeviceManager@index')->name('logged-in-devices.list');
-		Route::get('/logout/all', 'LoggedInDeviceManager@logoutAllDevices')->name('logged-in-devices.logoutAll');
-		Route::get('/logout/{device_id}', 'LoggedInDeviceManager@logoutDevice')->name('logged-in-devices.logoutSpecific');
+		Route::post('/logout/all', 'LoggedInDeviceManager@logoutAllDevices')->name('logged-in-devices.logoutAll');
+		Route::post('/logout/{device_id}', 'LoggedInDeviceManager@logoutDevice')->name('logged-in-devices.logoutSpecific');
 		
 		Route::get('/login-activity', 'LoginActivityController@index')->name('logged-activity.list');
 		

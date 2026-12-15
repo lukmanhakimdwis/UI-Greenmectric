@@ -25,6 +25,11 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('user');
+        if (Schema::hasColumn('users', 'unit_id')) {
+            Schema::table('users', function (Blueprint $table) {
+                $table->dropForeign(['unit_id']);
+                $table->dropColumn('unit_id');
+            });
+        }
     }
 };

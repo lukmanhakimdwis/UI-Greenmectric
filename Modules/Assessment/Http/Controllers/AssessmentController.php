@@ -374,7 +374,9 @@ class AssessmentController extends Controller
     public function exportExcel(Request $request)
     {
         $pengguna = auth()->user();
-        $periode  = Periode::aktif() ?? Periode::orderByDesc('tahun')->first();
+        $periode  = $request->filled('periode')
+            ? Periode::findOrFail($request->query('periode'))
+            : (Periode::aktif() ?? Periode::orderByDesc('tahun')->first());
 
         abort_if(!$periode, 404, 'Belum ada data periode.');
 
@@ -425,6 +427,31 @@ class AssessmentController extends Controller
             report($e);
             return back()->with('error', 'Gagal membuat file Excel. Silakan coba lagi.');
         }
+    }
+
+    /**
+     * Unduh file bukti pendukung assessment secara terautentikasi dari private storage.
+     */
+    public function downloadBukti(int $id)
+    {
+        $jawaban = Jawaban::findOrFail($id);
+        abort_if(!$jawaban->path_file, 404, 'File bukti tidak ditemukan.');
+
+        if (\Illuminate\Support\Facades\Storage::disk('local')->exists($jawaban->path_file)) {
+            return \Illuminate\Support\Facades\Storage::disk('local')->download(
+                $jawaban->path_file,
+                $jawaban->nama_file_asli ?: basename($jawaban->path_file)
+            );
+        }
+
+        if (\Illuminate\Support\Facades\Storage::disk('public')->exists($jawaban->path_file)) {
+            return \Illuminate\Support\Facades\Storage::disk('public')->download(
+                $jawaban->path_file,
+                $jawaban->nama_file_asli ?: basename($jawaban->path_file)
+            );
+        }
+
+        abort(404, 'File bukti tidak ditemukan di server.');
     }
 
     /**

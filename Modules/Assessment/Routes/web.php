@@ -16,7 +16,7 @@ use Modules\Assessment\Http\Controllers\AssessmentController;
 Use Modules\Assessment\Http\Controllers\PeriodeController;
 use Modules\Assessment\Http\Controllers\LaporanController;
 
-Route::middleware(['auth'])->group(function() {
+Route::middleware(['auth', 'permission'])->group(function() {
     Route::prefix('Assessment')->group(function() {
         Route::get('/', [AssessmentController::class, 'index'])->name('assessment.index');
         Route::get('/form', [AssessmentController::class, 'create'])->name('assessment.create');
@@ -24,6 +24,7 @@ Route::middleware(['auth'])->group(function() {
         Route::get('/reload-previous', [AssessmentController::class, 'reloadPrevious'])->name('assessment.reload-previous');
         Route::get('/export', [AssessmentController::class, 'exportExcel'])->name('assessment.export');
         Route::get('/riwayat', [AssessmentController::class, 'riwayat'])->name('assessment.riwayat');
+        Route::get('/bukti/{id}', [AssessmentController::class, 'downloadBukti'])->name('assessment.bukti');
 
     });
 

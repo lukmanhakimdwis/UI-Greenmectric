@@ -39,19 +39,42 @@ class CreateAdminUserSeeder extends Seeder
      
         $user->assignRole([$role->id]);
 		
-		$permissions = Permission::whereIn('name', [
+		$pimpinanPermissions = Permission::whereIn('name', [
 			'adminlte.darkmode.toggle',
 			'logout.perform',
 			'dashboard.index',
 			'login.show',
 			'users.editprofile',
 			'users.updateprofile',
+			'laporan.index',
+			'laporan.preview',
+			'laporan.download',
+			'assessment.bukti',
 		])->pluck('id', 'id')->all();
-		
+
+		$koordinatorPermissions = Permission::whereIn('name', [
+			'adminlte.darkmode.toggle',
+			'logout.perform',
+			'dashboard.index',
+			'login.show',
+			'users.editprofile',
+			'users.updateprofile',
+			'assessment.index',
+			'assessment.create',
+			'assessment.store',
+			'assessment.reload-previous',
+			'assessment.export',
+			'assessment.riwayat',
+			'assessment.bukti',
+			'laporan.index',
+			'laporan.preview',
+			'laporan.download',
+		])->pluck('id', 'id')->all();
+
 		$role = Role::create(['name' => 'pimpinan']);
-		$role->syncPermissions($permissions);
+		$role->syncPermissions($pimpinanPermissions);
 		$role = Role::create(['name' => 'koordinator']);
-		$role->syncPermissions($permissions);
+		$role->syncPermissions($koordinatorPermissions);
 		
     }
 }

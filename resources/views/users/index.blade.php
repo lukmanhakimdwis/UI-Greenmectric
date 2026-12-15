@@ -43,7 +43,12 @@
 								</td>
 								<td>
 									<a href="{{ route('users.show', $user->id) }}" class="btn btn-warning btn-sm">Show</a><br><br>
-									@role('admin')<a href="{{ route('users.tukaruser', $user->id) }}" class="btn btn-info btn-sm">Tukar User</a>@endrole
+									@role('admin')
+									<form action="{{ route('users.tukaruser', $user->id) }}" method="POST" style="display:inline;">
+										@csrf
+										<button type="submit" class="btn btn-info btn-sm">Tukar User</button>
+									</form>
+									@endrole
 								</td>
 								<td>
 									<a href="{{ route('users.edit', $user->id) }}" class="btn btn-info btn-sm">Edit</a>
