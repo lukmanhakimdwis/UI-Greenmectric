@@ -64,7 +64,7 @@
 							</div>
 							<br><br>
 							@if($user->avatar)
-								<img src="{{ asset('storage/assets/img/avatar/'.$user->avatar) }}" alt="Avatar" class="img-thumbnail" width="150">
+								<img src="{{ $user->adminlte_image() }}" alt="Avatar" class="img-thumbnail" width="150">
 							@endif
 							@if ($errors->has('avatar'))
 								<span class="text-danger text-left">{{ $errors->first('avatar') }}</span>

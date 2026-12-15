@@ -317,7 +317,7 @@
                 @endif
 
                 @if (!$readonly && $kategori->indikators->isNotEmpty())
-                    <button type="submit" name="aksi" value="draft" class="btn btn-outline-primary">
+                    <button type="submit" name="aksi" value="draft" formnovalidate class="btn btn-outline-primary">
                         <i class="fas fa-save"></i> Simpan Draft
                     </button>
                     <button
