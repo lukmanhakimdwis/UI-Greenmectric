@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login - UI Green Metric</title>
+    @if(config('services.turnstile.enabled') && config('services.turnstile.site_key'))
+        <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+    @endif
     <style>
         * {
             margin: 0;
@@ -155,6 +158,13 @@
             margin: 0;
         }
 
+        .turnstile-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 18px;
+        }
+
         .login-btn {
             width: 100%;
             padding: 12px;
@@ -270,6 +280,19 @@
                            {{ old('remember') ? 'checked' : '' }}>
                     <label for="remember">Ingat saya</label>
                 </div>
+
+                {{-- Cloudflare Turnstile --}}
+                @if(config('services.turnstile.enabled') && config('services.turnstile.site_key'))
+                    <div class="turnstile-wrapper">
+                        <div class="cf-turnstile"
+                             data-sitekey="{{ config('services.turnstile.site_key') }}"
+                             data-theme="light"
+                             data-language="id"></div>
+                        @error('cf-turnstile-response')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
+                @endif
 
                 {{-- Tombol Login --}}
                 <button type="submit" class="login-btn" id="btnLogin">

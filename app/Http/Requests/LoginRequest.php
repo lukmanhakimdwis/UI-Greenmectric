@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\TurnstileRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Contracts\Validation\Factory as ValidationFactory;
 
@@ -24,9 +25,27 @@ class LoginRequest extends FormRequest
      */
     public function rules()
     {
-        return [
+        $rules = [
             'login' => 'required',
-            'password' => 'required'
+            'password' => 'required',
+        ];
+
+        if (config('services.turnstile.enabled')) {
+            $rules['cf-turnstile-response'] = ['required', new TurnstileRule($this->ip())];
+        }
+
+        return $rules;
+    }
+
+    /**
+     * Get custom error messages for validation rules.
+     *
+     * @return array
+     */
+    public function messages()
+    {
+        return [
+            'cf-turnstile-response.required' => 'Silakan selesaikan verifikasi keamanan Cloudflare Turnstile terlebih dahulu.',
         ];
     }
 

@@ -54,3 +54,6 @@
 #28 D:\\code\\Uigreenmetric\\artisan(35): Illuminate\\Foundation\\Console\\Kernel->handle(Object(Symfony\\Component\\Console\\Input\\ArgvInput), Object(Symfony\\Component\\Console\\Output\\ConsoleOutput))
 #29 {main}
 "} 
+[2026-12-21 09:01:16] testing.ERROR: Cloudflare Turnstile aktif tetapi TURNSTILE_SECRET_KEY belum dikonfigurasi.  
+[2026-12-21 09:01:16] testing.INFO: Cloudflare Turnstile verification failed. {"error-codes":["invalid-input-response"]} 
+[2026-12-21 09:01:16] testing.WARNING: Cloudflare Turnstile siteverify HTTP error. {"status":500} 
